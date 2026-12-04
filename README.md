@@ -40,3 +40,5 @@ set -a; source ../../../credentials.env; set +a          # Copernicus Marine acc
 ```
 
 Regenerate the parity fixtures after any change to the formula: `python -m wavespot_pipeline.fixtures --tides <EOT20 dir>`.
+
+**DWD ICON-EU (2026-12-04):** DWD retired the regular-lat-lon files (`icon-eu/grib/...bz2`) and now publishes only the native triangular grid under `weather/nwp/v1/m/icon-eu/p/<VAR>/r/<run>/s/PT<step>H00M.grib2`. `sources/icon_native.py` reads the cell centres (`CLAT`/`CLON`) and resamples each field onto the old regular 0.0625° grid with nearest neighbour (scipy `cKDTree`), so the rest of the pipeline is unchanged. Needs `scipy`.
