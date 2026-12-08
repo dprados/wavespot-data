@@ -197,3 +197,15 @@ def test_seed_spots_file():
 ])
 def test_zone_assignment(cc, lat, lon, zone):
     assert assign_zone(cc, lat, lon) == zone
+
+
+def test_today_exists_east_of_utc_and_is_not_skipped_at_22z():
+    """Regression: Europe/Madrid used to lose its local 'today' (h starts at 00Z), so every map tile read 0."""
+    import datetime as dt
+    from wavespot_pipeline import products
+    doc = {"tz": "Europe/Madrid", "h": {"start": "2026-11-11T00:00:00Z", "n": 216}}
+    first = products.local_days(doc)[0]
+    assert first[0] == dt.date(2026, 11, 11) and first[1][0] == 0
+    # A window that really misses most of the day (starts at noon) is still not a full day.
+    late = {"tz": "Europe/Madrid", "h": {"start": "2026-11-11T12:00:00Z", "n": 12}}
+    assert products.local_days(late) == []

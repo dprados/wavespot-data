@@ -111,7 +111,10 @@ def local_days(doc: dict) -> list[tuple[dt.date, list[int]]]:
         midnight = dt.datetime.combine(d, dt.time(0), tz)
         nxt = dt.datetime.combine(d + dt.timedelta(days=1), dt.time(0), tz)
         hours = round((nxt - midnight).total_seconds() / 3600)
-        if len(idx) >= hours:
+        # `h` starts at 00Z, so for a spot east of UTC the first local day begins a few hours (night) before it: that
+        # first day still counts, or "today" would vanish from the map and the zones for all of Spain and France.
+        starts_at_h0 = idx[0] == 0 and hours - len(idx) <= 3
+        if len(idx) >= hours or starts_at_h0:
             out.append((d, idx))
     return out
 
@@ -180,7 +183,8 @@ def today_index(doc: dict, now: dt.datetime) -> dict | None:
     d = local.date()
     _, dusk = sun.civil_twilight(doc["lat"], doc["lon"], now.astimezone(dt.timezone.utc).date())
     now_min = now.astimezone(dt.timezone.utc).hour * 60 + now.astimezone(dt.timezone.utc).minute
-    if now_min > dusk:
+    # Past civil dusk -> tomorrow, unless the spot's clock is already on the next date (UTC+1/+2 at 22Z).
+    if now_min > dusk and local.date() == now.astimezone(dt.timezone.utc).date():
         d = d + dt.timedelta(days=1)
     for day, idx in local_days(doc):
         if day == d:
